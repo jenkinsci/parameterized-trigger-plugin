@@ -29,19 +29,24 @@ import static org.junit.jupiter.api.Assertions.*;
 import hudson.model.AbstractProject;
 import hudson.model.Cause.UserIdCause;
 import hudson.model.FreeStyleProject;
+import hudson.model.FreeStyleBuild;
 import hudson.model.Item;
 import hudson.model.Job;
+import hudson.model.ParametersAction;
 import hudson.model.ParameterDefinition;
 import hudson.model.ParametersDefinitionProperty;
 import hudson.model.Project;
 import hudson.model.StringParameterDefinition;
+import hudson.model.StringParameterValue;
 import hudson.model.User;
 import hudson.plugins.parameterizedtrigger.AbstractBuildParameters;
 import hudson.plugins.parameterizedtrigger.BlockableBuildTriggerConfig;
 import hudson.plugins.parameterizedtrigger.BlockingBehaviour;
+import hudson.plugins.parameterizedtrigger.BuildTrigger;
 import hudson.plugins.parameterizedtrigger.BuildTriggerConfig;
 import hudson.plugins.parameterizedtrigger.CurrentBuildParameters;
 import hudson.plugins.parameterizedtrigger.PredefinedBuildParameters;
+import hudson.plugins.parameterizedtrigger.ResultCondition;
 import hudson.plugins.parameterizedtrigger.SubProjectData;
 import hudson.plugins.parameterizedtrigger.TriggerBuilder;
 import hudson.security.ACL;
@@ -401,5 +406,141 @@ class BuildTriggerConfigTest {
         assertSame(FormValidation.Kind.ERROR, descriptor.doCheckProjects(p, "other").kind);
         auth.grant(Item.BUILD).onItems(other).to("alice");
         assertSame(FormValidation.Kind.OK, descriptor.doCheckProjects(p, "other").kind);
+    }
+
+    @Test
+    void testTriggerConditionSimpleEquality() {
+        BuildTriggerConfig config =
+                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+
+        assertTrue(config.evaluate("abc == abc"));
+        assertFalse(config.evaluate("abc == xyz"));
+    }
+
+    @Test
+    void testTriggerConditionAndOperator() {
+        BuildTriggerConfig config =
+                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+
+        assertTrue(config.evaluate("abc == abc && xyz == xyz"));
+        assertFalse(config.evaluate("abc == abc && xyz == foo"));
+    }
+
+    @Test
+    void testTriggerConditionOrOperator() {
+        BuildTriggerConfig config =
+                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+
+        assertTrue(config.evaluate("abc == foo || xyz == xyz"));
+        assertFalse(config.evaluate("abc == foo || xyz == bar"));
+    }
+
+    @Test
+    void testTriggerConditionParentheses() {
+        BuildTriggerConfig config =
+                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+
+        assertTrue(
+                config.evaluate(
+                        "abc == abc && (foo == bar || xyz == xyz)"));
+
+        assertFalse(
+                config.evaluate(
+                        "abc == abc && (foo == bar || xyz == qqq)"));
+    }
+
+    @Test
+    void testTriggerConditionNestedParentheses() {
+        BuildTriggerConfig config =
+                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+
+        assertTrue(
+                config.evaluate(
+                        "abc == abc && (foo == bar || (xyz == xyz))"));
+    }
+
+    @Test
+    void testTriggerConditionMalformedExpression() {
+        BuildTriggerConfig config =
+                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+
+        assertFalse(config.evaluate("(abc == abc"));
+        assertFalse(config.evaluate("abc == abc)"));
+    }
+
+    @Test
+    void testTriggerConditionAllowsBuild(JenkinsRule r) throws Exception {
+        FreeStyleProject upstream = r.createFreeStyleProject("upstream");
+        FreeStyleProject downstream = r.createFreeStyleProject("downstream");
+
+        upstream.addProperty(
+                new ParametersDefinitionProperty(
+                        new StringParameterDefinition("TEST_PARAM", "")));
+
+        List<AbstractBuildParameters> buildParameters = new ArrayList<>();
+        buildParameters.add(new CurrentBuildParameters());
+
+        BuildTriggerConfig config = new BuildTriggerConfig(
+                downstream.getName(),
+                ResultCondition.SUCCESS,
+                false,
+                buildParameters,
+                false);
+
+        config.setTriggerCondition("${TEST_PARAM} == abc");
+
+        upstream.getPublishersList().add(
+                new BuildTrigger(Collections.singletonList(config)));
+
+        FreeStyleBuild build = upstream.scheduleBuild2(
+                        0,
+                        new ParametersAction(
+                                new StringParameterValue("TEST_PARAM", "abc")))
+                .get();
+
+        r.assertBuildStatusSuccess(build);
+        r.waitUntilNoActivity();
+
+        assertNotNull(
+                downstream.getLastBuild(),
+                "Downstream build should have been triggered");
+    }
+
+    @Test
+    void testTriggerConditionBlocksBuild(JenkinsRule r) throws Exception {
+        FreeStyleProject upstream = r.createFreeStyleProject("upstream");
+        FreeStyleProject downstream = r.createFreeStyleProject("downstream");
+
+        upstream.addProperty(
+                new ParametersDefinitionProperty(
+                        new StringParameterDefinition("TEST_PARAM", "")));
+
+        List<AbstractBuildParameters> buildParameters = new ArrayList<>();
+        buildParameters.add(new CurrentBuildParameters());
+
+        BuildTriggerConfig config = new BuildTriggerConfig(
+                downstream.getName(),
+                ResultCondition.SUCCESS,
+                false,
+                buildParameters,
+                false);
+
+        config.setTriggerCondition("${TEST_PARAM} == abc");
+
+        upstream.getPublishersList().add(
+                new BuildTrigger(Collections.singletonList(config)));
+
+        FreeStyleBuild build = upstream.scheduleBuild2(
+                        0,
+                        new ParametersAction(
+                                new StringParameterValue("TEST_PARAM", "xyz")))
+                .get();
+
+        r.assertBuildStatusSuccess(build);
+        r.waitUntilNoActivity();
+
+        assertNull(
+                downstream.getLastBuild(),
+                "Downstream build should not have been triggered");
     }
 }

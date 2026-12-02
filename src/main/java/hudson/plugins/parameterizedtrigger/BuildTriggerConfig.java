@@ -53,6 +53,7 @@ import org.kohsuke.accmod.Restricted;
 import org.kohsuke.accmod.restrictions.DoNotUse;
 import org.kohsuke.stapler.AncestorInPath;
 import org.kohsuke.stapler.DataBoundConstructor;
+import org.kohsuke.stapler.DataBoundSetter;
 import org.kohsuke.stapler.QueryParameter;
 
 public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
@@ -65,6 +66,7 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
     private String projects;
     private final ResultCondition condition;
     private final boolean triggerWithNoParameters;
+    private String triggerCondition;
     private final boolean triggerFromChildProjects;
 
     public BuildTriggerConfig(
@@ -140,6 +142,15 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
 
     public ResultCondition getCondition() {
         return condition;
+    }
+
+    public String getTriggerCondition() {
+        return triggerCondition;
+    }
+    
+    @DataBoundSetter
+    public void setTriggerCondition(String triggerCondition) {
+        this.triggerCondition = triggerCondition;
     }
 
     public boolean getTriggerWithNoParameters() {
@@ -361,6 +372,128 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
                     .addAll(readableItemsFromNameList(
                             build.getParent().getParent(), triggeredProjects, AbstractProject.class));
         }
+    }
+
+    /**
+     * Evaluates the configured trigger condition against the current build.
+     *
+     * The condition is expanded using the build environment and parameters before
+     * evaluation. An empty condition is treated as a successful evaluation.
+     *
+     * @param build      The build used to resolve environment variables and parameters
+     * @param listener   Build listener used for logging
+     * @return           {@code true} if the condition evaluates successfully,
+     *                   otherwise {@code false}
+     */
+    public boolean evaluateTriggerCondition(
+        AbstractBuild<?, ?> build,
+        TaskListener listener) 
+    {
+
+        if (triggerCondition == null || triggerCondition.trim().isEmpty()) {
+            return true;
+        }
+
+        try {
+            EnvVars env = build.getEnvironment(listener);
+            env.overrideAll(build.getBuildVariables());
+
+            String expression = env.expand(triggerCondition);
+
+            listener.getLogger().println(
+                    "Expanded condition: " + expression);
+
+            boolean result = evaluate(expression);
+
+            if (!result) {
+                listener.getLogger().println(
+                        "Expanded condition evaluated to false. Not triggering new build.");
+            }
+
+            return result;
+
+        } catch (Exception e) {
+            listener.getLogger().println(
+                    "Failed to evaluate trigger condition.");
+            return false;
+        }
+    }
+
+    public boolean evaluate(String expression) {
+        expression = expression.trim();
+
+        while (expression.contains("(")) {
+
+            int open = expression.lastIndexOf('(');
+            int close = expression.indexOf(')', open);
+
+            if (close < 0) {
+                return false;
+            }
+            boolean value =
+                    evaluate(expression.substring(open + 1, close));
+            expression =
+                    expression.substring(0, open)
+                    + value
+                    + expression.substring(close + 1);
+        }
+
+        if (expression.contains(")")) {
+            return false;
+        }
+
+        String[] orParts = expression.split("\\|\\|");
+
+        for (String orPart : orParts) {
+            boolean andResult = true;
+            String[] andParts = orPart.split("&&");
+
+            for (String andPart : andParts) {
+
+                andPart = andPart.trim();
+
+                if ("true".equals(andPart)) {
+                    continue;
+                }
+
+                if ("false".equals(andPart)) {
+                    andResult = false;
+                    break;
+                }
+
+                String[] compare = andPart.split("==");
+
+                if (compare.length != 2) {
+                    return false;
+                }
+
+                String left = compare[0].trim();
+                String right = compare[1].trim();
+
+                if (!left.equals(right)) {
+                    andResult = false;
+                    break;
+                }
+            }
+
+            if (andResult) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public boolean shouldTrigger(
+        AbstractBuild<?, ?> build,
+        TaskListener listener) 
+    {
+
+        if (!condition.isMet(build.getResult())) {
+            return false;
+        }
+
+        return evaluateTriggerCondition(build, listener);
     }
 
     List<Action> getBaseActions(AbstractBuild<?, ?> build, TaskListener listener)
