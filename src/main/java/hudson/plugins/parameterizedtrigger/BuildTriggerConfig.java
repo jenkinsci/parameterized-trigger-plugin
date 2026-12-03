@@ -407,8 +407,8 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
 
             return result;
 
-        } catch (Exception e) {
-            listener.getLogger().println("Failed to evaluate trigger condition.");
+        } catch (IOException | InterruptedException e) {
+            listener.getLogger().println("Failed to evaluate trigger condition: " + e.getMessage());
             return false;
         }
     }
