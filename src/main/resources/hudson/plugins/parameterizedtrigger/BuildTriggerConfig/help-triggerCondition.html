@@ -1,0 +1,13 @@
+Build parameters and environment variables can be referenced using
+the <code>${VARIABLE}</code> syntax.
+<p>
+Supported format:
+</p>
+<pre>${MY_PARAMETER} == value</pre>
+<p>
+String values should be entered without quotation marks. It is also possible to build logic chains via || and &&
+</p>
+<p>
+Examples:
+</p>
+<pre>${PARAM1} == false || (${PARAM2} == example && ${PARAM3} == 10)</pre>
