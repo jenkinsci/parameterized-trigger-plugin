@@ -147,7 +147,7 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
     public String getTriggerCondition() {
         return triggerCondition;
     }
-    
+
     @DataBoundSetter
     public void setTriggerCondition(String triggerCondition) {
         this.triggerCondition = triggerCondition;
@@ -385,10 +385,7 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
      * @return           {@code true} if the condition evaluates successfully,
      *                   otherwise {@code false}
      */
-    public boolean evaluateTriggerCondition(
-        AbstractBuild<?, ?> build,
-        TaskListener listener) 
-    {
+    public boolean evaluateTriggerCondition(AbstractBuild<?, ?> build, TaskListener listener) {
 
         if (triggerCondition == null || triggerCondition.trim().isEmpty()) {
             return true;
@@ -400,21 +397,18 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
 
             String expression = env.expand(triggerCondition);
 
-            listener.getLogger().println(
-                    "Expanded condition: " + expression);
+            listener.getLogger().println("Expanded condition: " + expression);
 
             boolean result = evaluate(expression);
 
             if (!result) {
-                listener.getLogger().println(
-                        "Expanded condition evaluated to false. Not triggering new build.");
+                listener.getLogger().println("Expanded condition evaluated to false. Not triggering new build.");
             }
 
             return result;
 
         } catch (Exception e) {
-            listener.getLogger().println(
-                    "Failed to evaluate trigger condition.");
+            listener.getLogger().println("Failed to evaluate trigger condition.");
             return false;
         }
     }
@@ -430,12 +424,8 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
             if (close < 0) {
                 return false;
             }
-            boolean value =
-                    evaluate(expression.substring(open + 1, close));
-            expression =
-                    expression.substring(0, open)
-                    + value
-                    + expression.substring(close + 1);
+            boolean value = evaluate(expression.substring(open + 1, close));
+            expression = expression.substring(0, open) + value + expression.substring(close + 1);
         }
 
         if (expression.contains(")")) {
@@ -484,10 +474,7 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
         return false;
     }
 
-    public boolean shouldTrigger(
-        AbstractBuild<?, ?> build,
-        TaskListener listener) 
-    {
+    public boolean shouldTrigger(AbstractBuild<?, ?> build, TaskListener listener) {
 
         if (!condition.isMet(build.getResult())) {
             return false;

@@ -28,12 +28,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import hudson.model.AbstractProject;
 import hudson.model.Cause.UserIdCause;
-import hudson.model.FreeStyleProject;
 import hudson.model.FreeStyleBuild;
+import hudson.model.FreeStyleProject;
 import hudson.model.Item;
 import hudson.model.Job;
-import hudson.model.ParametersAction;
 import hudson.model.ParameterDefinition;
+import hudson.model.ParametersAction;
 import hudson.model.ParametersDefinitionProperty;
 import hudson.model.Project;
 import hudson.model.StringParameterDefinition;
@@ -410,8 +410,7 @@ class BuildTriggerConfigTest {
 
     @Test
     void testTriggerConditionSimpleEquality() {
-        BuildTriggerConfig config =
-                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+        BuildTriggerConfig config = new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
 
         assertTrue(config.evaluate("abc == abc"));
         assertFalse(config.evaluate("abc == xyz"));
@@ -419,8 +418,7 @@ class BuildTriggerConfigTest {
 
     @Test
     void testTriggerConditionAndOperator() {
-        BuildTriggerConfig config =
-                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+        BuildTriggerConfig config = new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
 
         assertTrue(config.evaluate("abc == abc && xyz == xyz"));
         assertFalse(config.evaluate("abc == abc && xyz == foo"));
@@ -428,8 +426,7 @@ class BuildTriggerConfigTest {
 
     @Test
     void testTriggerConditionOrOperator() {
-        BuildTriggerConfig config =
-                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+        BuildTriggerConfig config = new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
 
         assertTrue(config.evaluate("abc == foo || xyz == xyz"));
         assertFalse(config.evaluate("abc == foo || xyz == bar"));
@@ -437,32 +434,23 @@ class BuildTriggerConfigTest {
 
     @Test
     void testTriggerConditionParentheses() {
-        BuildTriggerConfig config =
-                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+        BuildTriggerConfig config = new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
 
-        assertTrue(
-                config.evaluate(
-                        "abc == abc && (foo == bar || xyz == xyz)"));
+        assertTrue(config.evaluate("abc == abc && (foo == bar || xyz == xyz)"));
 
-        assertFalse(
-                config.evaluate(
-                        "abc == abc && (foo == bar || xyz == qqq)"));
+        assertFalse(config.evaluate("abc == abc && (foo == bar || xyz == qqq)"));
     }
 
     @Test
     void testTriggerConditionNestedParentheses() {
-        BuildTriggerConfig config =
-                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+        BuildTriggerConfig config = new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
 
-        assertTrue(
-                config.evaluate(
-                        "abc == abc && (foo == bar || (xyz == xyz))"));
+        assertTrue(config.evaluate("abc == abc && (foo == bar || (xyz == xyz))"));
     }
 
     @Test
     void testTriggerConditionMalformedExpression() {
-        BuildTriggerConfig config =
-                new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
+        BuildTriggerConfig config = new BuildTriggerConfig("project", null, false, Collections.emptyList(), false);
 
         assertFalse(config.evaluate("(abc == abc"));
         assertFalse(config.evaluate("abc == abc)"));
@@ -473,37 +461,26 @@ class BuildTriggerConfigTest {
         FreeStyleProject upstream = r.createFreeStyleProject("upstream");
         FreeStyleProject downstream = r.createFreeStyleProject("downstream");
 
-        upstream.addProperty(
-                new ParametersDefinitionProperty(
-                        new StringParameterDefinition("TEST_PARAM", "")));
+        upstream.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("TEST_PARAM", "")));
 
         List<AbstractBuildParameters> buildParameters = new ArrayList<>();
         buildParameters.add(new CurrentBuildParameters());
 
-        BuildTriggerConfig config = new BuildTriggerConfig(
-                downstream.getName(),
-                ResultCondition.SUCCESS,
-                false,
-                buildParameters,
-                false);
+        BuildTriggerConfig config =
+                new BuildTriggerConfig(downstream.getName(), ResultCondition.SUCCESS, false, buildParameters, false);
 
         config.setTriggerCondition("${TEST_PARAM} == abc");
 
-        upstream.getPublishersList().add(
-                new BuildTrigger(Collections.singletonList(config)));
+        upstream.getPublishersList().add(new BuildTrigger(Collections.singletonList(config)));
 
         FreeStyleBuild build = upstream.scheduleBuild2(
-                        0,
-                        new ParametersAction(
-                                new StringParameterValue("TEST_PARAM", "abc")))
+                        0, new ParametersAction(new StringParameterValue("TEST_PARAM", "abc")))
                 .get();
 
         r.assertBuildStatusSuccess(build);
         r.waitUntilNoActivity();
 
-        assertNotNull(
-                downstream.getLastBuild(),
-                "Downstream build should have been triggered");
+        assertNotNull(downstream.getLastBuild(), "Downstream build should have been triggered");
     }
 
     @Test
@@ -511,36 +488,25 @@ class BuildTriggerConfigTest {
         FreeStyleProject upstream = r.createFreeStyleProject("upstream");
         FreeStyleProject downstream = r.createFreeStyleProject("downstream");
 
-        upstream.addProperty(
-                new ParametersDefinitionProperty(
-                        new StringParameterDefinition("TEST_PARAM", "")));
+        upstream.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("TEST_PARAM", "")));
 
         List<AbstractBuildParameters> buildParameters = new ArrayList<>();
         buildParameters.add(new CurrentBuildParameters());
 
-        BuildTriggerConfig config = new BuildTriggerConfig(
-                downstream.getName(),
-                ResultCondition.SUCCESS,
-                false,
-                buildParameters,
-                false);
+        BuildTriggerConfig config =
+                new BuildTriggerConfig(downstream.getName(), ResultCondition.SUCCESS, false, buildParameters, false);
 
         config.setTriggerCondition("${TEST_PARAM} == abc");
 
-        upstream.getPublishersList().add(
-                new BuildTrigger(Collections.singletonList(config)));
+        upstream.getPublishersList().add(new BuildTrigger(Collections.singletonList(config)));
 
         FreeStyleBuild build = upstream.scheduleBuild2(
-                        0,
-                        new ParametersAction(
-                                new StringParameterValue("TEST_PARAM", "xyz")))
+                        0, new ParametersAction(new StringParameterValue("TEST_PARAM", "xyz")))
                 .get();
 
         r.assertBuildStatusSuccess(build);
         r.waitUntilNoActivity();
 
-        assertNull(
-                downstream.getLastBuild(),
-                "Downstream build should not have been triggered");
+        assertNull(downstream.getLastBuild(), "Downstream build should not have been triggered");
     }
 }
