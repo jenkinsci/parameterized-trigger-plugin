@@ -127,7 +127,7 @@ public class FileBuildParameters extends AbstractBuildParameters {
             String s = null;
             VirtualFile artifact = build.getArtifactManager().root().child(file);
             if (artifact.isFile()) {
-                s = ParameterizedTriggerUtils.readFileToString(artifact);
+                s = ParameterizedTriggerUtils.readFileToString(artifact, getEncoding());
             }
 
             if (s == null) {

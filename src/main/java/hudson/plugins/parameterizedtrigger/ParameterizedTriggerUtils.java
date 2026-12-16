@@ -67,15 +67,27 @@ public class ParameterizedTriggerUtils {
     }
 
     /**
-     * Read VirtualFile.
+     * Read VirtualFile in the platform default encoding.
      *
      * @param f file to read
      * @return read string
      * @throws IOException on IO error
      */
     public static String readFileToString(VirtualFile f) throws IOException, InterruptedException {
+        return readFileToString(f, null);
+    }
+
+    /**
+     * Read VirtualFile with encoding.
+     *
+     * @param f file to read
+     * @param encoding null for platform default encoding.
+     * @return read string
+     * @throws IOException on IO error
+     */
+    public static String readFileToString(VirtualFile f, String encoding) throws IOException, InterruptedException {
         try (InputStream in = f.open()) {
-            return IOUtils.toString(in);
+            return IOUtils.toString(in, encoding);
         }
     }
 

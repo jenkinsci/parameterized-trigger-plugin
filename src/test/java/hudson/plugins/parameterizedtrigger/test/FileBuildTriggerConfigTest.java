@@ -234,6 +234,27 @@ class FileBuildTriggerConfigTest {
     }
 
     @Test
+    void testEncodingOfArchivedFile(JenkinsRule r) throws Exception {
+        FreeStyleProject projectA = r.createFreeStyleProject("projectA");
+        projectA.setScm(new SingleFileSCM("properties.txt", "KEY=こんにちは".getBytes("Shift_JIS")));
+        projectA.getPublishersList().add(new ArtifactArchiver("properties.txt"));
+        projectA.getPublishersList()
+                .add(new BuildTrigger(new BuildTriggerConfig(
+                        "projectB",
+                        ResultCondition.SUCCESS,
+                        new FileBuildParameters("properties.txt", "Shift_JIS", true))));
+
+        FreeStyleProject projectB = r.createFreeStyleProject("projectB");
+        projectB.addProperty(new ParametersDefinitionProperty(new StringParameterDefinition("KEY", "")));
+        r.jenkins.rebuildDependencyGraph();
+
+        r.buildAndAssertSuccess(projectA);
+        r.waitUntilNoActivity();
+
+        assertEquals("こんにちは", getStringParameterValue(projectB.getLastBuild(), "KEY"));
+    }
+
+    @Test
     void testPlatformDefaultEncodedFile(JenkinsRule r) throws Exception {
         // ShiftJIS is an encoding of Japanese texts.
         // I test here that a non-UTF-8 encoding also works.
