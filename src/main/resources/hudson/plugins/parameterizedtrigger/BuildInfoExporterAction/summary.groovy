@@ -1,9 +1,16 @@
 package hudson.plugins.parameterizedtrigger.BuildInfoExporterAction
 
+import jenkins.model.experimentalflags.UserExperimentalFlag
+
 import static hudson.plugins.parameterizedtrigger.ParameterizedTriggerUtils.DISABLE_ACTION_VIEWS_KEY
 
 if (System.getProperty(DISABLE_ACTION_VIEWS_KEY) != null) {
 	return
+}
+
+// the new build page shows these as details
+if (UserExperimentalFlag.getFlagValueForCurrentUser("jenkins.model.experimentalflags.NewBuildPageUserExperimentalFlag")) {
+    return
 }
 
 def l = namespace(lib.LayoutTagLib)
