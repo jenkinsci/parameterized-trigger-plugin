@@ -353,9 +353,9 @@ public class BuildTriggerConfig implements Describable<BuildTriggerConfig> {
             }
         }
 
-        if (build != null && build.getAction(BuildInfoExporterAction.class) != null) {
-            String triggeredProjects =
-                    build.getAction(BuildInfoExporterAction.class).getProjectListString(",");
+        BuildInfoExporterAction exporterAction = build != null ? build.getAction(BuildInfoExporterAction.class) : null;
+        if (exporterAction != null) {
+            String triggeredProjects = exporterAction.getProjectListString(",");
             subProjectData
                     .getTriggered()
                     .addAll(readableItemsFromNameList(
