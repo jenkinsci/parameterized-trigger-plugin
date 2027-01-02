@@ -50,7 +50,7 @@ public class ParameterizedDependency extends Dependency {
 
     @Override
     public boolean shouldTriggerBuild(AbstractBuild build, TaskListener listener, List<Action> actions) {
-        if (!config.getCondition().isMet(build.getResult())) {
+        if (!config.shouldTrigger(build, listener)) {
             return false;
         }
 
